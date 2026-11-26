@@ -10,6 +10,7 @@ import { pickImage } from '../lib/pickImage';
 import { addProduct } from '../api/orders';
 import { attachImage, uploadImage } from '../api/uploads';
 import { imageUri } from '../api/client';
+import { apiErrorMessage } from '../lib/format';
 import { Nav, RootStackParamList } from '../navigation/types';
 
 const REGIONS = ['เหนือ', 'กลาง', 'อีสาน', 'ใต้'].map((v) => ({ value: v, label: v }));
@@ -111,7 +112,7 @@ export default function AddProductScreen() {
 
           {m.isError ? (
             <T c={colors.danger} size={13} style={{ marginBottom: 12 }}>
-              บันทึกไม่สำเร็จ ลองอีกครั้ง
+              {apiErrorMessage(m.error)}
             </T>
           ) : null}
           <PrimaryButton label="เพิ่มสินค้า + สร้างงาน" onPress={() => m.mutate()} loading={m.isPending} disabled={!valid} />

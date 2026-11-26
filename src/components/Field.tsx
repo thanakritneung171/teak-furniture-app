@@ -12,6 +12,7 @@ export function Field({
   multiline,
   maxLength,
   secureTextEntry,
+  error,
 }: {
   label: string;
   value: string;
@@ -21,6 +22,7 @@ export function Field({
   multiline?: boolean;
   maxLength?: number;
   secureTextEntry?: boolean;
+  error?: string | null;
 }) {
   return (
     <View style={{ marginBottom: 16 }}>
@@ -36,8 +38,17 @@ export function Field({
         multiline={multiline}
         maxLength={maxLength}
         secureTextEntry={secureTextEntry}
-        style={[styles.input, multiline ? { minHeight: 80, textAlignVertical: 'top', paddingTop: 12 } : null]}
+        style={[
+          styles.input,
+          multiline ? { minHeight: 80, textAlignVertical: 'top', paddingTop: 12 } : null,
+          error ? { borderColor: colors.danger } : null,
+        ]}
       />
+      {error ? (
+        <T size={12} c={colors.danger} style={{ marginTop: 4 }}>
+          {error}
+        </T>
+      ) : null}
     </View>
   );
 }
