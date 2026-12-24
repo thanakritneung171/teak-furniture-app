@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
@@ -40,14 +40,20 @@ export default function AddProductScreen() {
   const [priority, setPriority] = useState('NORMAL');
   const [images, setImages] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState('');
+  // สินค้าที่สร้างสำเร็จแล้วแต่แนบรูปไม่ครบ → กดซ้ำให้แนบต่อ ไม่สร้างสินค้าซ้ำ
+  const created = useRef<{ productId: string; attached: number } | null>(null);
 
   const pick = async () => {
     const a = await pickImage();
     if (!a) return;
     setUploading(true);
+    setUploadError('');
     try {
       const up = await uploadImage(a);
       setImages((x) => [...x, up.url]);
+    } catch (e) {
+      setUploadError(apiErrorMessage(e, 'อัปโหลดรูปไม่สำเร็จ ลองอีกครั้ง'));
     } finally {
       setUploading(false);
     }
@@ -56,26 +62,33 @@ export default function AddProductScreen() {
   const m = useMutation({
     networkMode: 'always', // ออฟไลน์ให้ error ทันที ไม่งั้น react-query จะพักไว้แล้วปุ่มหมุนค้าง
     mutationFn: async () => {
-      const r = await addProduct(orderId, {
-        name,
-        productType: productType || undefined,
-        quantity: quantity.trim() ? Number(quantity) : 1,
-        details: details || undefined,
-        region: region || undefined,
-        color: color || undefined,
-        frameSource: frameSource || undefined,
-        priority,
-      });
-      for (let i = 0; i < images.length; i += 1) {
-        await attachImage({ ownerType: 'PRODUCT', ownerId: r.product.id, url: images[i], isPrimary: i === 0 });
+      if (!created.current) {
+        const r = await addProduct(orderId, {
+          name: name.trim(),
+          productType: productType || undefined,
+          quantity: quantity.trim() ? Number(quantity) : 1,
+          details: details || undefined,
+          region: region || undefined,
+          color: color || undefined,
+          frameSource: frameSource || undefined,
+          priority,
+        });
+        created.current = { productId: r.product.id, attached: 0 };
       }
-      return r;
+      const c = created.current;
+      for (let i = c.attached; i < images.length; i += 1) {
+        await attachImage({ ownerType: 'PRODUCT', ownerId: c.productId, url: images[i], isPrimary: i === 0 });
+        c.attached = i + 1;
+      }
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['order', orderId] });
-      qc.invalidateQueries({ queryKey: ['orders'] });
-      qc.invalidateQueries({ queryKey: ['board'] });
       nav.goBack();
+    },
+    // รวมกรณีสร้างแล้วแต่แนบรูปพลาด — สินค้า/งานมีอยู่จริงแล้ว
+    onSettled: () => {
+      ['order', 'orders', 'board', 'tasks', 'my-work', 'overview', 'notifications'].forEach((k) =>
+        qc.invalidateQueries({ queryKey: [k] }),
+      );
     },
   });
 
@@ -113,12 +126,19 @@ export default function AddProductScreen() {
             </Pressable>
           </View>
 
-          {m.isError ? (
+          {uploadError ? (
             <T c={colors.danger} size={13} style={{ marginBottom: 12 }}>
-              {apiErrorMessage(m.error)}
+              {uploadError}
             </T>
           ) : null}
-          <PrimaryButton label="เพิ่มสินค้า + สร้างงาน" onPress={() => m.mutate()} loading={m.isPending} disabled={!valid} />
+          {m.isError ? (
+            <T c={colors.danger} size={13} style={{ marginBottom: 12 }}>
+              {created.current
+                ? 'สร้างสินค้าแล้ว แต่แนบรูปไม่สำเร็จ — กดอีกครั้งเพื่อแนบรูปต่อ'
+                : apiErrorMessage(m.error)}
+            </T>
+          ) : null}
+          <PrimaryButton label="เพิ่มสินค้า + สร้างงาน" onPress={() => m.mutate()} loading={m.isPending} disabled={!valid || uploading} />
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>

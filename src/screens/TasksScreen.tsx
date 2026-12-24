@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { useQuery } from '@tanstack/react-query';
 import { colors, radius } from '../theme/tokens';
-import { EmptyNote, Loading, T } from '../components/ui';
+import { EmptyNote, LoadFailed, Loading, T } from '../components/ui';
 import { TaskCardView } from '../components/TaskCard';
 import { getTasks } from '../api/tasks';
 import { useAuth } from '../store/auth';
@@ -46,7 +46,7 @@ export default function TasksScreen() {
     }
   }, [data, filter]);
 
-  if (isLoading) return <Loading />;
+  if (!data) return isLoading ? <Loading /> : <LoadFailed onRetry={refetch} />;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.page }} edges={['top']}>

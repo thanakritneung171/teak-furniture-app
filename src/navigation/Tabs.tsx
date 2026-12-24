@@ -2,7 +2,9 @@ import React from 'react';
 import { Text } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { colors, font } from '../theme/tokens';
+import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../store/auth';
+import { isOnline } from '../offline/net';
 import HomeScreen from '../screens/HomeScreen';
 import TasksScreen from '../screens/TasksScreen';
 import BoardScreen from '../screens/BoardScreen';
@@ -19,10 +21,17 @@ const icon =
 
 export default function Tabs() {
   const { user } = useAuth();
+  const qc = useQueryClient();
   const isWorker = user?.role === 'WORKER';
 
   return (
     <Tab.Navigator
+      // แท็บไม่ถูก unmount → ถ้าไม่สั่งเอง ข้อมูลจะค้างเก่า (เว็บดึงลงเพื่อรีเฟรชไม่ได้)
+      screenListeners={{
+        focus: () => {
+          if (isOnline()) qc.refetchQueries({ type: 'active', stale: true });
+        },
+      }}
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.forest900,

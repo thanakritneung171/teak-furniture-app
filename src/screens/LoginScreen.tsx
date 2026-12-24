@@ -4,11 +4,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors } from '../theme/tokens';
 import { T } from '../components/ui';
 import { useAuth } from '../store/auth';
+import { useSyncState } from '../offline/useSync';
+import { apiErrorMessage } from '../lib/format';
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'];
 
 export default function LoginScreen() {
   const { login, sessionExpired } = useAuth();
+  const { waitingFor } = useSyncState();
   const [pin, setPin] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -19,7 +22,8 @@ export default function LoginScreen() {
     try {
       await login(code);
     } catch (e: any) {
-      setError(e?.response?.data?.message ?? 'PIN ไม่ถูกต้อง');
+      const msg = e?.response?.data?.message;
+      setError((Array.isArray(msg) ? msg[0] : msg) ?? apiErrorMessage(e, 'เข้าสู่ระบบไม่สำเร็จ ลองอีกครั้ง'));
       setPin('');
     } finally {
       setLoading(false);
@@ -75,6 +79,11 @@ export default function LoginScreen() {
             </T>
           ) : null}
         </View>
+        {waitingFor.length ? (
+          <T size={13} c={colors.gold300} style={{ marginTop: 10, textAlign: 'center' }}>
+            มีงานที่ยังไม่ได้ส่งของ {waitingFor.join(', ')} — ให้เจ้าของใส่ PIN เพื่อส่ง
+          </T>
+        ) : null}
       </View>
 
       <View style={styles.pad}>
@@ -95,9 +104,12 @@ export default function LoginScreen() {
         )}
       </View>
 
-      <T size={12} c={colors.textOnDark} style={{ textAlign: 'center', marginBottom: 6 }}>
-        ตัวอย่าง: 100005 (พนักงานทำสี) · 100001 (หัวหน้า) · 100000 (admin)
-      </T>
+      {/* PIN ตัวอย่างโชว์เฉพาะตอน dev — ห้ามขึ้นบนเว็บจริง */}
+      {__DEV__ ? (
+        <T size={12} c={colors.textOnDark} style={{ textAlign: 'center', marginBottom: 6 }}>
+          ตัวอย่าง: 100005 (พนักงานทำสี) · 100001 (หัวหน้า) · 100000 (admin)
+        </T>
+      ) : null}
     </SafeAreaView>
   );
 }

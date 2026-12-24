@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { useQuery } from '@tanstack/react-query';
 import { colors } from '../theme/tokens';
-import { Card, EmptyNote, Loading, T } from '../components/ui';
+import { Card, EmptyNote, LoadFailed, Loading, T } from '../components/ui';
 import { getNotifications } from '../api/meta';
 import { thDate } from '../lib/format';
 import { Nav } from '../navigation/types';
@@ -15,7 +15,7 @@ export default function NotificationsScreen() {
     queryKey: ['notifications'],
     queryFn: getNotifications,
   });
-  if (isLoading || !data) return <Loading />;
+  if (!data) return isLoading ? <Loading /> : <LoadFailed onRetry={refetch} />;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.page }} edges={['top']}>

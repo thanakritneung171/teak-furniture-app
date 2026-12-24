@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { RouteProp, useRoute } from '@react-navigation/native';
 import { useQuery } from '@tanstack/react-query';
 import { colors } from '../theme/tokens';
-import { EmptyNote, Loading, T } from '../components/ui';
+import { EmptyNote, LoadFailed, Loading, T } from '../components/ui';
 import { getHistory } from '../api/tasks';
 import { thDateTime } from '../lib/format';
 import { RootStackParamList } from '../navigation/types';
@@ -21,8 +21,8 @@ const ACTION_LABEL: Record<string, string> = {
 export default function HistoryScreen() {
   const route = useRoute<RouteProp<RootStackParamList, 'History'>>();
   const { id } = route.params;
-  const { data, isLoading } = useQuery({ queryKey: ['history', id], queryFn: () => getHistory(id) });
-  if (isLoading) return <Loading />;
+  const { data, isLoading, refetch } = useQuery({ queryKey: ['history', id], queryFn: () => getHistory(id) });
+  if (!data) return isLoading ? <Loading /> : <LoadFailed onRetry={refetch} />;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.page }} edges={['bottom']}>

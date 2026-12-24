@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { useQuery } from '@tanstack/react-query';
 import { colors, radius } from '../theme/tokens';
-import { EmptyNote, Loading, T } from '../components/ui';
+import { EmptyNote, LoadFailed, Loading, T } from '../components/ui';
 import { TaskCardView } from '../components/TaskCard';
 import { getMyWork } from '../api/tasks';
 import { useAuth } from '../store/auth';
@@ -31,7 +31,7 @@ export default function HomeScreen() {
     queryFn: getMyWork,
   });
 
-  if (isLoading || !data) return <Loading />;
+  if (!data) return isLoading ? <Loading /> : <LoadFailed onRetry={refetch} />;
   const open = (id: string) => nav.navigate('TaskDetail', { id });
   const todo = data.waiting.filter((t) => t.priority !== 'URGENT');
 

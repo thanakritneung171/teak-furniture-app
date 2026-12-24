@@ -4,14 +4,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { colors, radius, stageColor } from '../theme/tokens';
-import { Badge, Loading, PrimaryButton, T } from '../components/ui';
+import { Badge, LoadFailed, Loading, PrimaryButton, T } from '../components/ui';
 import { getTask } from '../api/tasks';
 import { assignTask, getUsers } from '../api/meta';
 import { imageUri } from '../api/client';
 import { performTaskAction } from '../offline/sync';
 import { useOnline, useSyncState } from '../offline/useSync';
 import { useAuth } from '../store/auth';
-import { durationText, hms, thDate, thDateTime } from '../lib/format';
+import { apiErrorMessage, durationText, hms, thDate, thDateTime } from '../lib/format';
 import { Nav, RootStackParamList } from '../navigation/types';
 
 function InfoRow({ label, value, last }: { label: string; value: string; last?: boolean }) {
@@ -32,7 +32,7 @@ export default function TaskDetailScreen() {
   const route = useRoute<RouteProp<RootStackParamList, 'TaskDetail'>>();
   const { id } = route.params;
   const qc = useQueryClient();
-  const { data: task, isLoading } = useQuery({ queryKey: ['task', id], queryFn: () => getTask(id) });
+  const { data: task, isLoading, refetch } = useQuery({ queryKey: ['task', id], queryFn: () => getTask(id) });
 
   const { user } = useAuth();
   const canAssign = user?.role === 'ADMIN' || user?.role === 'SUPERVISOR';
@@ -61,6 +61,11 @@ export default function TaskDetailScreen() {
     qc.invalidateQueries({ queryKey: ['my-work'] });
     qc.invalidateQueries({ queryKey: ['tasks'] });
     qc.invalidateQueries({ queryKey: ['board'] });
+    qc.invalidateQueries({ queryKey: ['history', id] });
+    qc.invalidateQueries({ queryKey: ['order'] });
+    qc.invalidateQueries({ queryKey: ['orders'] });
+    qc.invalidateQueries({ queryKey: ['overview'] });
+    qc.invalidateQueries({ queryKey: ['notifications'] });
   };
 
   // action ของพนักงาน: อัปเดตจอทันที (optimistic) + เข้าคิว (ออฟไลน์ได้) แล้วค่อยซิงค์
@@ -71,9 +76,16 @@ export default function TaskDetailScreen() {
   ) => {
     setActing(kind === 'timer-start' ? 'start' : kind === 'timer-stop' ? 'stop' : 'complete');
     qc.setQueryData(['task', id], (t: any) => (t ? patch(t) : t));
-    const { synced } = await performTaskAction(kind, id, n);
-    if (synced) invalidate(); // ออนไลน์: ดึงสถานะจริงจากเซิร์ฟเวอร์ (sessionId ฯลฯ)
-    setActing(null);
+    try {
+      const { synced } = await performTaskAction(kind, id, {
+        note: n,
+        stage: task?.stage.code, // ขั้นที่เห็นตอนกด — กันเลื่อนซ้ำถ้ามีคนเลื่อนไปก่อน
+        taskLabel: task?.taskNumber,
+      });
+      if (synced) invalidate(); // ออนไลน์: ดึงสถานะจริงจากเซิร์ฟเวอร์ (sessionId ฯลฯ)
+    } finally {
+      setActing(null);
+    }
   };
 
   const doStart = () =>
@@ -124,6 +136,7 @@ export default function TaskDetailScreen() {
     );
 
   const assignM = useMutation({
+    networkMode: 'always',
     mutationFn: (uid: string) => assignTask(id, uid),
     onSuccess: () => {
       invalidate();
@@ -131,7 +144,7 @@ export default function TaskDetailScreen() {
     },
   });
 
-  if (isLoading || !task) return <Loading />;
+  if (!task) return isLoading ? <Loading /> : <LoadFailed onRetry={refetch} />;
 
   const elapsed = running ? Math.floor((now - new Date(running.startTime).getTime()) / 1000) : 0;
   const isTerminal = task.stage.isTerminal;
@@ -370,6 +383,11 @@ export default function TaskDetailScreen() {
                   </Pressable>
                 ))}
             </ScrollView>
+            {assignM.isError ? (
+              <T size={13} c={colors.danger} style={{ marginTop: 10 }}>
+                {apiErrorMessage(assignM.error, 'มอบหมายไม่สำเร็จ ลองอีกครั้ง')}
+              </T>
+            ) : null}
             <PrimaryButton
               label="ปิด"
               onPress={() => setAssignVisible(false)}

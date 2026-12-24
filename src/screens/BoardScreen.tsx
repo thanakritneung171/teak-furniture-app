@@ -4,14 +4,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { useQuery } from '@tanstack/react-query';
 import { colors, radius, stageColor } from '../theme/tokens';
-import { Loading, T } from '../components/ui';
+import { LoadFailed, Loading, T } from '../components/ui';
 import { getBoard } from '../api/tasks';
 import { Nav } from '../navigation/types';
 
 export default function BoardScreen() {
   const nav = useNavigation<Nav>();
-  const { data, isLoading } = useQuery({ queryKey: ['board'], queryFn: getBoard });
-  if (isLoading) return <Loading />;
+  const { data, isLoading, refetch } = useQuery({ queryKey: ['board'], queryFn: getBoard });
+  if (!data) return isLoading ? <Loading /> : <LoadFailed onRetry={refetch} />;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.page }} edges={['top']}>

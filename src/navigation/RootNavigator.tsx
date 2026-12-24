@@ -4,6 +4,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { colors, font } from '../theme/tokens';
 import { useAuth } from '../store/auth';
 import { Loading } from '../components/ui';
+import { SyncFailedBar } from '../components/SyncFailedBar';
 import { RootStackParamList } from './types';
 import LoginScreen from '../screens/LoginScreen';
 import Tabs from './Tabs';
@@ -23,32 +24,35 @@ export default function RootNavigator() {
   if (loading) return <Loading />;
 
   return (
-    <NavigationContainer>
-      {!user ? (
-        <Stack.Navigator screenOptions={{ headerShown: false }}>
-          <Stack.Screen name="Login" component={LoginScreen} />
-        </Stack.Navigator>
-      ) : (
-        <Stack.Navigator
-          screenOptions={{
-            headerStyle: { backgroundColor: colors.page },
-            headerTintColor: colors.forest900,
-            headerTitleStyle: { fontFamily: font.semibold },
-            headerShadowVisible: false,
-            contentStyle: { backgroundColor: colors.page },
-          }}
-        >
-          <Stack.Screen name="Main" component={Tabs} options={{ headerShown: false }} />
-          <Stack.Screen name="TaskDetail" component={TaskDetailScreen} options={{ title: 'รายละเอียดงาน' }} />
-          <Stack.Screen name="History" component={HistoryScreen} options={{ title: 'ประวัติงาน' }} />
-          <Stack.Screen name="OrderDetail" component={OrderDetailScreen} options={{ title: 'รายละเอียดออเดอร์' }} />
-          <Stack.Screen name="CreateOrder" component={CreateOrderScreen} options={{ title: 'สร้างออเดอร์' }} />
-          <Stack.Screen name="AddProduct" component={AddProductScreen} options={{ title: 'เพิ่มสินค้า' }} />
-          <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ title: 'แจ้งเตือน' }} />
-          <Stack.Screen name="Employees" component={EmployeesScreen} options={{ title: 'จัดการพนักงาน' }} />
-          <Stack.Screen name="CreateEmployee" component={CreateEmployeeScreen} options={{ title: 'เพิ่มพนักงาน' }} />
-        </Stack.Navigator>
-      )}
-    </NavigationContainer>
+    <>
+      {user ? <SyncFailedBar /> : null}
+      <NavigationContainer>
+        {!user ? (
+          <Stack.Navigator screenOptions={{ headerShown: false }}>
+            <Stack.Screen name="Login" component={LoginScreen} />
+          </Stack.Navigator>
+        ) : (
+          <Stack.Navigator
+            screenOptions={{
+              headerStyle: { backgroundColor: colors.page },
+              headerTintColor: colors.forest900,
+              headerTitleStyle: { fontFamily: font.semibold },
+              headerShadowVisible: false,
+              contentStyle: { backgroundColor: colors.page },
+            }}
+          >
+            <Stack.Screen name="Main" component={Tabs} options={{ headerShown: false }} />
+            <Stack.Screen name="TaskDetail" component={TaskDetailScreen} options={{ title: 'รายละเอียดงาน' }} />
+            <Stack.Screen name="History" component={HistoryScreen} options={{ title: 'ประวัติงาน' }} />
+            <Stack.Screen name="OrderDetail" component={OrderDetailScreen} options={{ title: 'รายละเอียดออเดอร์' }} />
+            <Stack.Screen name="CreateOrder" component={CreateOrderScreen} options={{ title: 'สร้างออเดอร์' }} />
+            <Stack.Screen name="AddProduct" component={AddProductScreen} options={{ title: 'เพิ่มสินค้า' }} />
+            <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ title: 'แจ้งเตือน' }} />
+            <Stack.Screen name="Employees" component={EmployeesScreen} options={{ title: 'จัดการพนักงาน' }} />
+            <Stack.Screen name="CreateEmployee" component={CreateEmployeeScreen} options={{ title: 'เพิ่มพนักงาน' }} />
+          </Stack.Navigator>
+        )}
+      </NavigationContainer>
+    </>
   );
 }

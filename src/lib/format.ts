@@ -31,7 +31,10 @@ export function thDateTime(iso?: string | null): string {
 }
 
 export function isOverdue(iso?: string | null): boolean {
-  return !!iso && new Date(iso).getTime() < Date.now();
+  if (!iso) return false;
+  // ครบกำหนด "วันนี้" ยังไม่ช้า — เทียบกับวันที่ตามเวลาไทย (ให้ตรงกับ overdueBefore ฝั่ง API)
+  const today = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
+  return new Date(iso).getTime() < Date.parse(`${today}T00:00:00Z`);
 }
 
 /**

@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { useQuery } from '@tanstack/react-query';
 import { colors, radius, stageColor } from '../theme/tokens';
-import { Card, Loading, PrimaryButton, T } from '../components/ui';
+import { Card, LoadFailed, Loading, PrimaryButton, T } from '../components/ui';
 import { getNotifications, getOverview } from '../api/meta';
 import { useAuth } from '../store/auth';
 import { Nav } from '../navigation/types';
@@ -23,7 +23,7 @@ export default function OverviewScreen() {
   const { user } = useAuth();
   const { data, isLoading, refetch, isRefetching } = useQuery({ queryKey: ['overview'], queryFn: getOverview });
   const { data: nt } = useQuery({ queryKey: ['notifications'], queryFn: getNotifications });
-  if (isLoading || !data) return <Loading />;
+  if (!data) return isLoading ? <Loading /> : <LoadFailed onRetry={refetch} />;
   const max = Math.max(...data.byStage.map((s: any) => s.count), 1);
 
   return (

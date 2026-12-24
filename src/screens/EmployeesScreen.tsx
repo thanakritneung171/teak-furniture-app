@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { useQuery } from '@tanstack/react-query';
 import { colors, radius } from '../theme/tokens';
-import { Badge, Card, Loading, T } from '../components/ui';
+import { Badge, Card, LoadFailed, Loading, T } from '../components/ui';
 import { getUsers } from '../api/meta';
 import { Nav } from '../navigation/types';
 
@@ -14,7 +14,7 @@ const ROLE_BG: Record<string, string> = { ADMIN: '#8b5e3c', SUPERVISOR: '#2e4b45
 export default function EmployeesScreen() {
   const nav = useNavigation<Nav>();
   const { data, isLoading, refetch, isRefetching } = useQuery({ queryKey: ['users'], queryFn: getUsers });
-  if (isLoading || !data) return <Loading />;
+  if (!data) return isLoading ? <Loading /> : <LoadFailed onRetry={refetch} />;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.page }} edges={['bottom']}>

@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { colors } from '../theme/tokens';
-import { Card, EmptyNote, Loading, T } from '../components/ui';
+import { Card, EmptyNote, LoadFailed, Loading, T } from '../components/ui';
 import { getInbox, markInboxRead, markInboxReadAll } from '../api/meta';
 import { thDateTime } from '../lib/format';
 import { Nav } from '../navigation/types';
@@ -19,14 +19,15 @@ export default function InboxScreen() {
   });
 
   const open = async (n: any) => {
+    // เปิดงานก่อน — ทำเครื่องหมายอ่านไม่สำเร็จ (เช่นเน็ตหลุด) ต้องไม่ทำให้กดเข้าไม่ได้
+    if (n.taskId) nav.navigate('TaskDetail', { id: n.taskId });
     if (!n.read) {
-      await markInboxRead(n.id);
+      await markInboxRead(n.id).catch(() => {});
       qc.invalidateQueries({ queryKey: ['inbox'] });
     }
-    if (n.taskId) nav.navigate('TaskDetail', { id: n.taskId });
   };
 
-  if (isLoading || !data) return <Loading />;
+  if (!data) return isLoading ? <Loading /> : <LoadFailed onRetry={refetch} />;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.page }} edges={['top']}>

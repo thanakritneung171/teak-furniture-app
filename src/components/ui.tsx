@@ -91,6 +91,18 @@ export function Loading() {
   );
 }
 
+// ดึงข้อมูลไม่ได้และไม่มีของเก่าให้โชว์ — เดิมหน้าจอหมุนค้างหรือขึ้นว่า "ไม่มีข้อมูล"
+export function LoadFailed({ onRetry }: { onRetry: () => void }) {
+  return (
+    <View style={[styles.center, { padding: 24 }]}>
+      <T c={colors.textMuted} style={{ textAlign: 'center' }}>
+        โหลดข้อมูลไม่สำเร็จ — ตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง
+      </T>
+      <PrimaryButton label="ลองใหม่" onPress={onRetry} style={{ marginTop: 16, paddingHorizontal: 32 }} />
+    </View>
+  );
+}
+
 export function EmptyNote({ text }: { text: string }) {
   return (
     <View style={{ paddingVertical: 24, alignItems: 'center' }}>

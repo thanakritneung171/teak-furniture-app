@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { useQuery } from '@tanstack/react-query';
 import { colors, radius, stageColor } from '../theme/tokens';
-import { Badge, Card, Loading, PrimaryButton, T } from '../components/ui';
+import { Badge, Card, LoadFailed, Loading, PrimaryButton, T } from '../components/ui';
 import { getOrder } from '../api/orders';
 import { thDate } from '../lib/format';
 import { Nav, RootStackParamList } from '../navigation/types';
@@ -22,8 +22,8 @@ export default function OrderDetailScreen() {
   const nav = useNavigation<Nav>();
   const route = useRoute<RouteProp<RootStackParamList, 'OrderDetail'>>();
   const { id } = route.params;
-  const { data: o, isLoading } = useQuery({ queryKey: ['order', id], queryFn: () => getOrder(id) });
-  if (isLoading || !o) return <Loading />;
+  const { data: o, isLoading, refetch } = useQuery({ queryKey: ['order', id], queryFn: () => getOrder(id) });
+  if (!o) return isLoading ? <Loading /> : <LoadFailed onRetry={refetch} />;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.page }} edges={['bottom']}>

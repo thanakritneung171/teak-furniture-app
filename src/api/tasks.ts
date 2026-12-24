@@ -37,7 +37,7 @@ export const getTask = (id: string): Promise<any> => api.get(`/tasks/${id}`).the
 export const getHistory = (id: string): Promise<any[]> =>
   api.get(`/tasks/${id}/history`).then((r) => r.data);
 // opts: clientId (idempotency key) + at (เวลาจริงที่กด) — ใช้เวลาซิงค์ action ที่กดตอนออฟไลน์
-export type SendOpts = { clientId?: string; at?: string };
+export type SendOpts = { clientId?: string; at?: string; stage?: string };
 
 export const timerStart = (id: string, opts?: SendOpts) =>
   api.post(`/tasks/${id}/timer/start`, { ...opts }).then((r) => r.data);

@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { useQuery } from '@tanstack/react-query';
 import { colors, radius } from '../theme/tokens';
-import { Card, EmptyNote, Loading, T } from '../components/ui';
+import { Card, EmptyNote, LoadFailed, Loading, T } from '../components/ui';
 import { getOrders } from '../api/orders';
 import { thDate } from '../lib/format';
 import { Nav } from '../navigation/types';
@@ -12,7 +12,7 @@ import { Nav } from '../navigation/types';
 export default function OrdersScreen() {
   const nav = useNavigation<Nav>();
   const { data, isLoading, refetch, isRefetching } = useQuery({ queryKey: ['orders'], queryFn: getOrders });
-  if (isLoading) return <Loading />;
+  if (!data) return isLoading ? <Loading /> : <LoadFailed onRetry={refetch} />;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.page }} edges={['top']}>
