@@ -7,6 +7,7 @@ import { colors } from '../theme/tokens';
 import { PrimaryButton, T } from '../components/ui';
 import { Choice, Field } from '../components/Field';
 import { createUser, getStages } from '../api/meta';
+import { apiErrorMessage } from '../lib/format';
 import { Nav } from '../navigation/types';
 
 const ROLES = [
@@ -31,6 +32,7 @@ export default function CreateEmployeeScreen() {
     .map((s: any) => ({ value: s.id, label: s.label }));
 
   const m = useMutation({
+    networkMode: 'always', // ออฟไลน์ให้ error ทันที ไม่งั้น react-query จะพักไว้แล้วปุ่มหมุนค้าง
     mutationFn: () =>
       createUser({
         name,
@@ -60,7 +62,7 @@ export default function CreateEmployeeScreen() {
           ) : null}
           {m.isError ? (
             <T c={colors.danger} size={13} style={{ marginBottom: 12 }}>
-              บันทึกไม่สำเร็จ (เบอร์อาจซ้ำ)
+              {apiErrorMessage(m.error, 'บันทึกไม่สำเร็จ (เบอร์อาจซ้ำ)')}
             </T>
           ) : null}
           <PrimaryButton label="เพิ่มพนักงาน" onPress={() => m.mutate()} loading={m.isPending} disabled={!valid} />

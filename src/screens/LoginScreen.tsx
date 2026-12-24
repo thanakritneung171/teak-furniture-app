@@ -8,7 +8,7 @@ import { useAuth } from '../store/auth';
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'];
 
 export default function LoginScreen() {
-  const { login } = useAuth();
+  const { login, sessionExpired } = useAuth();
   const [pin, setPin] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -68,6 +68,10 @@ export default function LoginScreen() {
           ) : error ? (
             <T c="#fca5a5" size={13}>
               {error}
+            </T>
+          ) : sessionExpired ? (
+            <T c={colors.gold300} size={13}>
+              หมดเวลาเข้าสู่ระบบ — ใส่ PIN อีกครั้ง
             </T>
           ) : null}
         </View>

@@ -30,6 +30,7 @@ export default function CreateOrderScreen() {
   const priceError = totalPrice === null ? 'ใส่เป็นตัวเลข เช่น 25000' : null;
 
   const m = useMutation({
+    networkMode: 'always', // ออฟไลน์ให้ error ทันที ไม่งั้น react-query จะพักไว้แล้วปุ่มหมุนค้าง
     mutationFn: () =>
       createOrder({
         customerName: f.customerName.trim(),

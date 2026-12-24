@@ -30,3 +30,20 @@ api.interceptors.request.use(async (config) => {
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
+
+// token หมดอายุ/ใช้ไม่ได้ (401) → แจ้ง AuthProvider ให้พากลับหน้า login
+// ไม่งั้นแอปจะค้างอยู่ในสภาพ "เหมือน login อยู่" แต่ดึง/สร้างอะไรไม่ได้เลย
+let onUnauthorized: (() => void) | null = null;
+export const setUnauthorizedHandler = (fn: (() => void) | null) => {
+  onUnauthorized = fn;
+};
+
+api.interceptors.response.use(undefined, async (err) => {
+  const sent = err?.config?.headers?.Authorization;
+  if (err?.response?.status === 401 && sent) {
+    // เทียบกับ token ปัจจุบัน กัน request เก่าที่ตอบช้ามาเตะคนที่เพิ่ง login ใหม่ออก
+    const token = await AsyncStorage.getItem('token');
+    if (token && sent === `Bearer ${token}` && !String(err.config.url).includes('/auth/login')) onUnauthorized?.();
+  }
+  return Promise.reject(err);
+});

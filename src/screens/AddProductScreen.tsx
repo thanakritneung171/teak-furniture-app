@@ -54,11 +54,12 @@ export default function AddProductScreen() {
   };
 
   const m = useMutation({
+    networkMode: 'always', // ออฟไลน์ให้ error ทันที ไม่งั้น react-query จะพักไว้แล้วปุ่มหมุนค้าง
     mutationFn: async () => {
       const r = await addProduct(orderId, {
         name,
         productType: productType || undefined,
-        quantity: quantity ? Number(quantity) : 1,
+        quantity: quantity.trim() ? Number(quantity) : 1,
         details: details || undefined,
         region: region || undefined,
         color: color || undefined,
@@ -78,7 +79,9 @@ export default function AddProductScreen() {
     },
   });
 
-  const valid = name.trim().length > 0;
+  const quantityError =
+    quantity.trim() && !/^[1-9]\d*$/.test(quantity.trim()) ? 'ใส่เป็นจำนวนเต็มตั้งแต่ 1 เช่น 2' : null;
+  const valid = name.trim().length > 0 && !quantityError;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.page }} edges={['bottom']}>
@@ -89,7 +92,7 @@ export default function AddProductScreen() {
           </T>
           <Field label="ชื่อสินค้า *" value={name} onChangeText={setName} placeholder="เก้าอี้ไม้สักมีแขน" />
           <Field label="ประเภทสินค้า" value={productType} onChangeText={setProductType} placeholder="เก้าอี้ / โต๊ะ / ตู้" />
-          <Field label="จำนวน" value={quantity} onChangeText={setQuantity} keyboardType="numeric" />
+          <Field label="จำนวน" value={quantity} onChangeText={setQuantity} keyboardType="numeric" error={quantityError} />
           <Choice label="ภาค" options={REGIONS} value={region} onChange={setRegion} />
           <Choice label="สี" options={COLORS} value={color} onChange={setColor} />
           <Choice label="แหล่งโครง" options={FRAME} value={frameSource} onChange={setFrameSource} />

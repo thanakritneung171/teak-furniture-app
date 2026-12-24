@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { api } from '../api/client';
+import { api, setUnauthorizedHandler } from '../api/client';
 
 export type User = {
   id: string;
@@ -13,6 +13,7 @@ export type User = {
 type AuthCtx = {
   user: User | null;
   loading: boolean;
+  sessionExpired: boolean;
   login: (pin: string) => Promise<void>;
   logout: () => Promise<void>;
 };
@@ -23,6 +24,7 @@ export const useAuth = () => useContext(Ctx);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [sessionExpired, setSessionExpired] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -36,10 +38,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     })();
   }, []);
 
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      setSessionExpired(true);
+      logout();
+    });
+    return () => setUnauthorizedHandler(null);
+  }, []);
+
   const login = async (pin: string) => {
     const { data } = await api.post('/auth/login', { pin });
     await AsyncStorage.setItem('token', data.accessToken);
     await AsyncStorage.setItem('user', JSON.stringify(data.user));
+    setSessionExpired(false);
     setUser(data.user);
   };
 
@@ -49,5 +60,5 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(null);
   };
 
-  return <Ctx.Provider value={{ user, loading, login, logout }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ user, loading, sessionExpired, login, logout }}>{children}</Ctx.Provider>;
 }
